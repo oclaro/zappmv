@@ -4,7 +4,7 @@ Grocery delivery MVP for Malé, Maldives. Customers can register with email and 
 
 ## Supabase
 
-1. Create a dedicated Supabase project in Mumbai (ap-south-1) and run [the schema](supabase/schema.sql) once in the SQL editor. This creates the tables, role checks, and sample groceries.
+1. Create a dedicated Supabase project in Mumbai (ap-south-1) and run [the schema](supabase/schema.sql) and then [the catalog migration](supabase/catalog_merchandising.sql) once in the SQL editor. This creates the tables, role checks, and sample groceries.
 2. Enable email/password sign-in and email confirmation. In Authentication URL Configuration, set Site URL to your production Vercel URL and add that same origin as an allowed redirect. Add `http://localhost:5173` for local email link testing. Configure custom SMTP before sending confirmation and reset emails to customers.
 3. Register the first owner through zappmv and confirm the email. Run the following once in the Supabase SQL editor using that confirmed address.
 
@@ -31,4 +31,11 @@ Sign in with that account and use **Account roles** to assign staff access after
 Copy `.env.example` to `.env.local` and fill in the two public Supabase values. Then run `npm ci` and `npm run dev`. Use `npm run build` to check the production bundle.
 
 New signups get the customer role. Pickers claim new orders and pack them. Drivers claim packed orders before seeing the delivery address. Admins manage stock and prices. Superadmins also manage team roles and delivery fees. Orders and catalog changes live in Supabase. The basket stays on the customer's device.
+
+
+## Storefront merchandising and footer
+
+New Arrivals shows in-stock products added in the past 30 days. In Admin, enter the checkout price in Price and a higher, genuine regular price in Regular price to feature an in-stock product in Offers. Clear the regular price to end the offer.
+
+Edit [support.js](support.js) to publish the store phone, email, verified social links, and approved return and refund terms. The Privacy panel describes the current app data flow and should be reviewed against the store’s full privacy policy before launch.
 

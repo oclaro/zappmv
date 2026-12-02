@@ -1,5 +1,6 @@
 
 import { createClient } from '@supabase/supabase-js';
+import { support } from './support.js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -17,7 +18,8 @@ const categoryDetails = {
 const hero = "<section class=\"hero\"><div class=\"hero-copy\"><span class=\"eyebrow\">Grocery delivery in Malé</span><h1>Groceries at your door.</h1><p>Fresh produce and everyday essentials, delivered across Malé.</p><button type=\"button\" data-act=\"shop\">Shop groceries</button></div><div class=\"hero-image\"><img src=\"https://images.unsplash.com/photo-1573246123716-6b1782bfc499?auto=format&amp;fit=crop&amp;w=1000&amp;q=80\" width=\"1000\" height=\"660\" alt=\"\" fetchpriority=\"high\"></div></section><div class=\"service\"><span><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 5-8 10-8 10s-8-5-8-10a8 8 0 1 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/></svg>Delivery across Malé</span><span><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\"/></svg>Cash on delivery</span><span><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"17\" r=\"3\"/><circle cx=\"19\" cy=\"17\" r=\"3\"/><path d=\"m5 17 4-8h4l4 8m-5-10h4m-4 10 2-4\"/></svg><b id=\"delivery-cost\">Delivery fee at checkout</b></span></div>";
 const categoryName = value => categoryDetails[value]?.[0] ?? value;
 const catalogCategories = () => [allCategories,...new Set([...Object.keys(categoryDetails),...products.map(p=>p.category)])];
-let shown=pageSize,sort='default',catalogReady=false;
+let shown=pageSize,sort='default',catalogReady=false,collection='';
+const collections={arrivals:'New arrivals',offers:'Offers'};
 
 const wards = ['Henveiru','Galolhu','Machchangolhi','Maafannu'];
 const roles = ['customer','picker','driver','admin','superadmin'];
@@ -88,16 +90,34 @@ function categoryCards(){
     return '<button type="button" class="category-card" data-act="category" data-value="'+safe(value)+'" data-tone="'+tone+'"><span class="category-label">'+safe(label)+'</span><span class="category-art" aria-hidden="true">'+art+'</span></button>';
   }).join('');
 }
+function isOffer(p){
+  return p.stock>0&&Number(p.regular_price)>Number(p.price);
+}
+function latestFirst(a,b){
+  return (Date.parse(b.created_at||'')-Date.parse(a.created_at||''))||b.id-a.id;
+}
+function newestProducts(){
+  return products.filter(p=>p.stock>0&&Date.parse(p.created_at)>=Date.now()-30*86400000).sort(latestFirst);
+}
+function collectionSection(type){
+  const arrivals=type==='arrivals';
+  const items=arrivals?newestProducts():products.filter(isOffer);
+  const heading=collections[type];
+  return '<section class="collection" aria-labelledby="'+type+'-title"><div class="section-title"><h2 id="'+type+'-title">'+heading+'</h2>'+
+    (items.length?btn('View all','collection',type,'text-button'):'')+'</div>'+
+    (items.length?'<div class="grid collection-grid">'+items.slice(0,4).map(productCard).join('')+'</div>':'<p class="muted collection-empty">'+(catalogReady?(arrivals?'No new products in the last 30 days.':'There are no active offers right now.'):'Loading groceries…')+'</p>')+'</section>';
+}
 function matchingProducts(){
   const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const result=products.filter(p=>{
+  const source=collection==='arrivals'?newestProducts():collection==='offers'?products.filter(isOffer):products;
+  const result=source.filter(p=>{
     const searchable=[p.name,categoryName(p.category),p.category,p.unit].join(' ').toLowerCase();
     return (category===allCategories||category===p.category)&&terms.every(term=>searchable.includes(term));
   });
   if(sort==='price-up')result.sort((a,b)=>a.price-b.price||a.id-b.id);
   else if(sort==='price-down')result.sort((a,b)=>b.price-a.price||a.id-b.id);
   else if(sort==='name')result.sort((a,b)=>a.name.localeCompare(b.name));
-  else result.sort((a,b)=>Number(b.stock>0)-Number(a.stock>0)||a.id-b.id);
+  else if(collection!=='arrivals')result.sort((a,b)=>Number(b.stock>0)-Number(a.stock>0)||a.id-b.id);
   return result;
 }
 function quantityControl(p){
@@ -109,14 +129,19 @@ function quantityControl(p){
 function productCard(p){
   const photo=typeof p.image_url==='string'&&/^https:\/\//i.test(p.image_url)?p.image_url:null;
   const art=photo?'<img src="'+safe(photo)+'" width="160" height="120" loading="lazy" alt="">':safe(p.icon||'🛒');
-  return '<article class="card" data-product="'+p.id+'"><div class="art" aria-hidden="true">'+art+'</div><h3>'+safe(p.name)+'</h3><small>'+safe(p.unit)+'</small><div class="price"><strong>'+money(p.price)+'</strong><div data-quantity="'+p.id+'">'+quantityControl(p)+'</div></div></article>';
+  const deal=isOffer(p);
+  const saving=deal?Math.floor((Math.round(p.regular_price*100)-Math.round(p.price*100))*100/Math.round(p.regular_price*100)):0;
+  const badge=deal?'<span class="offer-badge">'+(saving>0?saving+'% off':'Offer')+'</span>':'';
+  const prices='<div class="card-prices"><strong>'+money(p.price)+'</strong>'+(deal?'<del aria-label="Regular price '+money(p.regular_price)+'">'+money(p.regular_price)+'</del>':'')+'</div>';
+  return '<article class="card" data-product="'+p.id+'"><div class="art" aria-hidden="true">'+art+'</div>'+badge+'<h3>'+safe(p.name)+'</h3><small>'+safe(p.unit)+'</small><div class="price">'+prices+'<div data-quantity="'+p.id+'">'+quantityControl(p)+'</div></div></article>';
 }
 function renderCatalog(){
   if(!$('products'))return;
   const trimmedQuery=query.trim();
-  $('discovery').hidden=Boolean(trimmedQuery)||category!==allCategories;
-  $('catalog-title').textContent=trimmedQuery?'Search results':category===allCategories?'Shop groceries':categoryName(category);
+  $('discovery').hidden=Boolean(trimmedQuery)||category!==allCategories||Boolean(collection);
+  $('catalog-title').textContent=trimmedQuery?'Search results':collection?collections[collection]:category===allCategories?'Shop groceries':categoryName(category);
   $('clear-search').hidden=!query;
+  $('collection-back').hidden=!collection;
   const result=matchingProducts();
   $('result-count').textContent=catalogReady?result.length+' '+(result.length===1?'product':'products')+(trimmedQuery?' for “'+trimmedQuery+'”':''):'';
   $('products').innerHTML=result.length?result.slice(0,shown).map(productCard).join(''):
@@ -141,8 +166,8 @@ function renderBasketButtons(){
 }
 function renderShop(){
   const container=$('view');
-  container.innerHTML='<div id="discovery">'+hero+'<section aria-labelledby="category-title"><div class="section-title"><h2 id="category-title">Popular categories</h2></div><div class="categories">'+categoryCards()+'</div></section></div>'+
-    '<section id="groceries" aria-labelledby="catalog-title"><div class="row cataloghead"><div><h2 id="catalog-title" tabindex="-1">Shop groceries</h2><p id="result-count" class="muted" aria-live="polite"></p></div><div class="catalog-tools"><label for="sort">Sort by</label><select id="sort"><option value="default">Recommended</option><option value="price-up">Price low to high</option><option value="price-down">Price high to low</option><option value="name">Name A–Z</option></select></div></div>'+
+  container.innerHTML='<div id="discovery">'+hero+'<section aria-labelledby="category-title"><div class="section-title"><h2 id="category-title">Popular categories</h2></div><div class="categories">'+categoryCards()+'</div></section>'+collectionSection('arrivals')+collectionSection('offers')+'</div>'+
+    '<section id="groceries" aria-labelledby="catalog-title"><div id="collection-back" hidden>'+btn('Back to all groceries','clear-filters','','text-button')+'</div><div class="row cataloghead"><div><h2 id="catalog-title" tabindex="-1">Shop groceries</h2><p id="result-count" class="muted" aria-live="polite"></p></div><div class="catalog-tools"><label for="sort">Sort by</label><select id="sort"><option value="default">Recommended</option><option value="price-up">Price low to high</option><option value="price-down">Price high to low</option><option value="name">Name A–Z</option></select></div></div>'+
     '<nav class="filters" aria-label="Grocery categories">'+catalogCategories().map(c=>btn(categoryName(c),'category',c)).join('')+'</nav><div class="grid" id="products"></div><div id="more" class="more"></div></section>';
   if(catalogReady)$('delivery-cost').textContent=Number(fee)>0?money(fee)+' delivery':'Free delivery';
   $('sort').value=sort;
@@ -164,8 +189,36 @@ function queue(){
       (action?'<p>'+btn(action,'advance',o.id,'primary')+'</p>':'')+'</article>';
   }).join(''):'<div class="panel muted">No orders here yet.</div>';
 }
+
+const shopInfo = {
+  faq: ['Frequently asked questions','<details><summary>Where do you deliver?</summary><p>We deliver in Malé, Maldives. Choose your ward and enter your building, street and flat at checkout.</p></details><details><summary>How do I pay?</summary><p>Orders are paid in cash on delivery. The delivery fee and total appear in your basket before you place the order.</p></details><details><summary>Where can I track my order?</summary><p>Sign in and open My orders to see your order status.</p></details>'],
+  contact: ['Contact us', () => '<p>For help with an order, have your order number ready. You’ll find it under My orders.</p>'+contactLinks()],
+  returns: ['Returns & refunds', () => support.returns ? '<p>'+safe(support.returns)+'</p>'+contactLinks() : '<p>Keep your order number and make a note of any missing, damaged or incorrect items. The store’s return and refund terms will be posted here when they’re available.</p>'],
+  privacy: ['Privacy', '<p>When you make an account, zappmv uses your email address to sign you in and send account emails. When you place an order, we use your name, phone number and address to fulfill it. Your assigned driver can see delivery details.</p><p>Supabase provides account and order storage. Your browser stores your session and basket.</p>']
+};
+function socialLinks(){
+  return support.socials.filter(item=>/^https:\/\//i.test(item.url)).map(item=>'<a href="'+safe(item.url)+'" target="_blank" rel="noopener noreferrer">'+safe(item.name)+'</a>').join('');
+}
+function contactLinks(){
+  const phone=support.phone ? '<p><a href="tel:'+safe(support.phone.replace(/[^\d+]/g,''))+'">'+safe(support.phone)+'</a></p>' : '';
+  const email=support.email ? '<p><a href="mailto:'+safe(support.email)+'">'+safe(support.email)+'</a></p>' : '';
+  return phone+email || '<p class="muted">Support phone and email will be published here once available.</p>';
+}
+function showInfo(value){
+  if(!Object.hasOwn(shopInfo,value))return;
+  const [heading,content]=shopInfo[value];
+  modal(heading,'<div class="info-content">'+(typeof content==='function'?content():content)+'</div>');
+}
+function renderFooter(){
+  const socials=socialLinks();
+  $('footer-links').innerHTML=['faq','contact','returns','privacy'].map(key=>btn(key==='faq'?'FAQ':shopInfo[key][0],'info',key,'footer-button')).join('');
+  $('footer-socials').innerHTML=socials;
+  $('footer-socials').parentElement.hidden=!socials;
+  $('footer-contact').innerHTML=support.phone||support.email?contactLinks():'';
+}
+
 function inventory(){
-  return '<h2>Inventory</h2><div class="panel">'+products.map(p=>'<form class="editor line" data-form="inventory" data-id="'+p.id+'"><strong>'+safe(p.name)+'</strong><label>Price (MVR)<input name="price" type="number" min="0.01" max="9999999.99" step="0.01" required value="'+p.price+'"></label><label>Stock<input name="stock" type="number" min="0" max="2147483647" step="1" required value="'+p.stock+'"></label><button>Save</button></form>').join('')+'</div>';
+  return '<h2>Inventory</h2><div class="panel">'+products.map(p=>'<form class="editor line" data-form="inventory" data-id="'+p.id+'"><strong>'+safe(p.name)+'</strong><label>Price (MVR)<input name="price" type="number" min="0.01" max="9999999.99" step="0.01" required value="'+p.price+'"></label><label>Regular price (optional)<input name="regular" type="number" min="0.01" max="9999999.99" step="0.01" value="'+(p.regular_price??'')+'"></label><label>Stock<input name="stock" type="number" min="0" max="2147483647" step="1" required value="'+p.stock+'"></label><button>Save</button></form>').join('')+'</div>';
 }
 function render(){
   const shopper=!session||role==='customer';
@@ -233,6 +286,7 @@ document.addEventListener('click',async event=>{
   if(!button||busy||authBusy)return;
   const {act,value}=button.dataset;
   notice('');
+  if(act==='info'){showInfo(value);return}
   if(act==='account'){
     if(!session){mode='login';showAuth();return}
     authBusy=true;button.disabled=true;
@@ -244,10 +298,12 @@ document.addEventListener('click',async event=>{
   if(act==='close'){$('dialog').close();return}
   if(act==='basket'){showCart();return}
 
-  if(act==='home'){if(session&&role!=='customer')return;tab='shop';category=allCategories;query='';$('search').value='';shown=pageSize;render();window.scrollTo(0,0);return}
+  if(act==='home'){if(session&&role!=='customer')return;tab='shop';category=allCategories;collection='';query='';$('search').value='';shown=pageSize;render();window.scrollTo(0,0);return}
   if(act==='shop'){goToCatalog();return}
   if(act==='tab'){tab=value;render();if(tab==='orders')reload();return}
+  if(act==='collection'){collection=value;category=allCategories;shown=pageSize;renderCatalog();goToCatalog();return}
   if(act==='category'||act==='clear-filters'||act==='clear-search'){
+    collection='';
     if(act!=='clear-search')category=act==='category'?value:allCategories;
     if(act!=='category'){query='';$('search').value=''}
     shown=pageSize;
@@ -274,8 +330,9 @@ document.addEventListener('click',async event=>{
     const form=$('dialog').querySelector('[data-form="checkout"]');
     const fields=form&&new FormData(form);
     renderBasketButtons();
-    const quantity=document.querySelector('[data-quantity="'+product.id+'"]');
-    if(quantity)quantity.innerHTML=quantityControl(product);
+    const quantities=document.querySelectorAll('[data-quantity="'+product.id+'"]');
+    const quantity=button.closest('[data-quantity]');
+    quantities.forEach(slot=>{slot.innerHTML=quantityControl(product)});
     if($('dialog').open){
       showCart();
       const replacement=$('dialog').querySelector('[data-form="checkout"]');
@@ -317,7 +374,7 @@ document.addEventListener('submit',async event=>{
       const id=await rpc('place_order',{p_request:request.id,...payload});
       cart={};request=null;saveCart();tab='orders';$('dialog').close();render();notice(orderNo(id)+' placed.');
     }else if(kind==='inventory'){
-      await rpc('update_inventory',{p_id:Number(form.dataset.id),p_price:Number(fields.price),p_stock:Number(fields.stock)});
+      await rpc('save_product_pricing',{p_id:Number(form.dataset.id),p_price:Number(fields.price),p_stock:Number(fields.stock),p_regular_price:fields.regular===''?null:Number(fields.regular)});
       notice('Inventory saved.');
     }else if(kind==='fee'){
       await rpc('set_fee',{p_fee:Number(fields.fee)});notice('Delivery fee saved.');
@@ -333,12 +390,14 @@ document.addEventListener('submit',async event=>{
 $('search').addEventListener('input',event=>{
   query=event.target.value;
   category=allCategories;
+  collection='';
   shown=pageSize;
   if(tab!=='shop'){tab='shop';render()}else renderCatalog();
 });
 $('search').addEventListener('keydown',event=>{
   if(event.key==='Enter')goToCatalog();
 });
+renderFooter();
 render();
 if(client){
   client.auth.onAuthStateChange((event,next)=>{setTimeout(()=>updateSession(event,next),0)});

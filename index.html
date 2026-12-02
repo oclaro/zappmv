@@ -21,7 +21,11 @@
     <div class="header-actions"><span id="access" class="badge" hidden></span><button type="button" id="account" class="account" data-act="account">Sign in</button><button type="button" id="bag" class="primary" data-act="basket">Basket</button></div>
   </div></header>
   <main id="main"><p id="notice" role="status"></p><div id="view"></div></main>
-  <footer class="footer"><div class="footer-inner"><strong>zappmv</strong><span>Malé, Maldives</span></div></footer>
+  <footer class="footer"><div class="footer-inner">
+    <div><strong class="footer-brand">zappmv</strong><p>Grocery delivery in Malé, Maldives</p><div id="footer-contact"></div></div>
+    <div><h2>Help &amp; information</h2><nav id="footer-links" aria-label="Help and information"></nav></div>
+    <div hidden><h2>Follow us</h2><nav id="footer-socials" aria-label="Social media"></nav></div>
+  </div></footer>
   <button type="button" id="mobile-bag" class="primary mobile-basket" data-act="basket" hidden></button>
   <dialog id="dialog" aria-labelledby="dialog-title"><div id="modal"></div></dialog>
   <script type="module" src="/app.js"></script>
