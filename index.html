@@ -1,3 +1,29 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>zappmv | Groceries in Malé</title><style>
-:root{font:16px system-ui,sans-serif;color:#123729;background:#f6f8f3;--green:#124c36;--mint:#dcf0d3;--line:#dce6d9}*{box-sizing:border-box}body{margin:0}header{background:white;border-bottom:1px solid var(--line)}.bar,main,footer{max-width:1160px;margin:auto;padding:18px 24px}.bar,.row,.tabs,.price{display:flex;align-items:center;gap:12px}.bar{flex-wrap:wrap}.brand{font-size:1.4rem;font-weight:850;letter-spacing:-.06em}.brand i{color:#4b9759;font-style:normal}.spacer{flex:1}.location,small,.muted{color:#536c5e}button,select,input{font:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:white;color:inherit}button{cursor:pointer;font-weight:700}button:hover{filter:brightness(.94)}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #6caa74;outline-offset:2px}.primary{background:var(--green);color:white;border-color:var(--green)}.selected{background:var(--mint);border-color:#a5cca0}.hero{min-height:330px;border-radius:26px;position:relative;overflow:hidden;display:flex;align-items:center;padding:42px;background:#104734;color:white;isolation:isolate}.hero:after{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#104734 41%,#10473420 100%),url('https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1400&q=80') right center/cover}.hero h1{font-size:clamp(2.6rem,7vw,5rem);letter-spacing:-.075em;line-height:.94;margin:14px 0}.hero p{color:#e3f2df}.hero button{margin-top:8px;background:#d8f1ab;border:0;color:#173926}.tag{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;font-weight:800}.tabs{flex-wrap:wrap;margin:18px 0}.cataloghead{justify-content:space-between;flex-wrap:wrap}.cataloghead h2{margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(188px,1fr));gap:14px}.card,.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:16px}.card h3{margin:11px 0 4px}.art{height:118px;display:grid;place-items:center;border-radius:12px;font-size:3.7rem;background:#edf3df}.card:nth-child(3n+2) .art{background:#f8eddb}.card:nth-child(3n) .art{background:#e9f2ee}.price{justify-content:space-between;margin-top:14px}.price button{background:var(--mint)}.stack{display:grid;gap:12px}.panel{margin:12px 0}.panel h3{margin:0 0 12px}.line{padding:10px 0;border-bottom:1px solid var(--line)}.line:last-child{border:0}label{display:grid;gap:6px;font-weight:600}form{display:grid;gap:12px;max-width:470px}dialog{border:1px solid var(--line);border-radius:20px;color:inherit;width:min(540px,calc(100% - 28px));max-height:85vh;padding:22px}dialog::backdrop{background:#10382aa0}footer{border-top:1px solid var(--line);margin-top:32px;color:#536c5e;font-size:.875rem}.badge{padding:5px 9px;border-radius:20px;background:var(--mint);font-size:.85rem;font-weight:700}.editor{display:grid;max-width:none;align-items:end;grid-template-columns:2fr 1fr 1fr auto;gap:9px}.editor input{width:100%}#notice{color:#245237;font-weight:600}#notice:empty{display:none}@media(max-width:600px){.bar,main,footer{padding:14px}.location{order:4;width:100%}.hero{padding:24px;min-height:290px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:10px}.art{height:95px}.editor{grid-template-columns:1fr 1fr}.row.line{flex-wrap:wrap}}
-</style></head><body><header><div class="bar"><div class="brand">zapp<i>mv</i></div><div class="location">⌖ Malé, Maldives</div><div class="spacer"></div><span id="access"></span><button id="account" data-act="account">Sign in</button><button id="bag" class="primary" data-act="basket">Basket · 0</button></div></header><main><p id="notice" role="status"></p><div id="view"></div></main><footer>zappmv · Malé, Maldives · MVR</footer><dialog id="dialog" aria-labelledby="dialog-title"><div id="modal"></div></dialog><script type="module" src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fbfaf7">
+  <meta name="description" content="Shop fresh produce, pantry staples and everyday groceries for delivery in Malé, Maldives.">
+  <title>zappmv | Grocery delivery in Malé</title>
+  <link rel="stylesheet" href="/storefront.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="header"><div class="bar">
+    <button type="button" class="brand" data-act="home" aria-label="zappmv home"><span class="brand-mark" aria-hidden="true">ϟ</span><span>zapp<i>mv</i></span></button>
+    <div class="location"><small>Delivering in</small><span>Malé, Maldives</span></div>
+    <div class="search" role="search" id="searchbox" hidden>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input id="search" type="search" aria-label="Search groceries" placeholder="Search groceries" autocomplete="off">
+      <button type="button" id="clear-search" data-act="clear-search" aria-label="Clear search" hidden>×</button>
+    </div>
+    <div class="header-actions"><span id="access" class="badge" hidden></span><button type="button" id="account" class="account" data-act="account">Sign in</button><button type="button" id="bag" class="primary" data-act="basket">Basket</button></div>
+  </div></header>
+  <main id="main"><p id="notice" role="status"></p><div id="view"></div></main>
+  <footer class="footer"><div class="footer-inner"><strong>zappmv</strong><span>Malé, Maldives</span></div></footer>
+  <button type="button" id="mobile-bag" class="primary mobile-basket" data-act="basket" hidden></button>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div id="modal"></div></dialog>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
