@@ -248,12 +248,16 @@ function modal(heading, contents){
   $('modal').innerHTML='<div class="row"><h2 id="dialog-title">'+heading+'</h2><span class="spacer"></span>'+btn('Close','close')+'</div>'+contents+'<p id="modal-message" role="status"></p>';
   if(!$('dialog').open)$('dialog').showModal();
 }
+let authEmail='';
 function showAuth(){
   if(!client){notice('Supabase is not configured.');return}
   const names={login:'Sign in',register:'Create account',reset:'Reset password',recover:'Choose a new password'};
-  const email=mode==='recover'?'':'<label>Email<input name="email" type="email" required autocomplete="email"></label>';
-  const password=mode==='reset'?'':'<label>Password<input name="password" type="password" required minlength="'+(mode==='login'?1:8)+'" autocomplete="'+(mode==='login'?'current-password':'new-password')+'"></label>';
-  modal(names[mode],'<form data-form="auth">'+email+password+'<button class="primary">'+(mode==='reset'?'Email reset link':names[mode])+'</button></form>'+
+
+  const email=mode==='recover'?'':'<label>Email<input name="email" type="email" required autocomplete="username" value="'+safe(authEmail)+'"></label>';
+  const password=mode==='reset'?'':'<label>'+(mode==='recover'?'New password':'Password')+'<input name="password" type="password" required minlength="'+(mode==='login'?1:8)+'" autocomplete="'+(mode==='login'?'current-password':'new-password')+'"></label>';
+  const confirm=mode==='recover'?'<label>Confirm new password<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label>':'';
+  const visibility=password?'<label class="password-visibility"><input type="checkbox" id="show-password"> Show password</label>':'';
+  modal(names[mode],'<form data-form="auth">'+email+password+confirm+visibility+'<button class="primary">'+(mode==='reset'?'Email reset link':mode==='recover'?'Save and verify password':names[mode])+'</button></form>'+
     (mode==='login'?'<div class="tabs">'+btn('Create account','auth','register')+btn('Forgot password','auth','reset')+'</div>':mode!=='recover'?'<p>'+btn('Back to sign in','auth','login')+'</p>':''));
 }
 function showCart(){
@@ -267,6 +271,7 @@ function showCart(){
 }
 async function authSubmit(fields){
   const email=fields.email?.trim(), password=fields.password;
+  if(email)authEmail=email;
   const redirect=window.location.origin;
   if(mode==='login'){
     unbox(await client.auth.signInWithPassword({email,password}));$('dialog').close();notice('Signed in.');
@@ -278,7 +283,23 @@ async function authSubmit(fields){
     unbox(await client.auth.resetPasswordForEmail(email,{redirectTo:redirect}));
     $('modal-message').textContent='If that email has an account, a reset link will arrive shortly.';
   }else{
-    unbox(await client.auth.updateUser({password}));mode='login';$('dialog').close();notice('Password updated.');
+
+    if(password!==fields.confirm)throw new Error('The new passwords do not match.');
+    const recoveryEmail=session?.user.email;
+    if(!recoveryEmail)throw new Error('Open a fresh password reset link and try again.');
+    authEmail=recoveryEmail;
+    unbox(await client.auth.updateUser({password}));
+    try{
+      unbox(await client.auth.signInWithPassword({email:recoveryEmail,password}));
+    }catch{
+      mode='login';
+      showAuth();
+      $('modal-message').textContent='The password was saved, but automatic sign-in could not be verified. Try signing in with the new password.';
+      return;
+    }
+    mode='login';
+    $('dialog').close();
+    notice('New password saved and verified. Use it the next time you sign in.');
   }
 }
 document.addEventListener('click',async event=>{
@@ -294,7 +315,7 @@ document.addEventListener('click',async event=>{
     finally{authBusy=false;button.disabled=false}
     return;
   }
-  if(act==='auth'){mode=value;showAuth();return}
+  if(act==='auth'){authEmail=$('modal').querySelector('input[name="email"]')?.value.trim()||authEmail;mode=value;showAuth();return}
   if(act==='close'){$('dialog').close();return}
   if(act==='basket'){showCart();return}
 
@@ -384,8 +405,16 @@ document.addEventListener('submit',async event=>{
     await load();
   }catch(error){
     const message=$('dialog').open&&$('modal-message');
-    if(message)message.textContent=errorText(error);else notice(errorText(error));
+    const messageText=error.code==='invalid_credentials'&&kind==='auth'&&mode==='login'
+      ? 'That email and password did not match. Use Show password to check what was entered, or choose Forgot password.'
+      : errorText(error);
+    if(message)message.textContent=messageText;else notice(messageText);
   }finally{busy=false;submit.disabled=false}
+});
+$('modal').addEventListener('change',event=>{
+  if(event.target.id!=='show-password')return;
+  const type=event.target.checked?'text':'password';
+  $('modal').querySelectorAll('input[name="password"],input[name="confirm"]').forEach(input=>{input.type=type});
 });
 $('search').addEventListener('input',event=>{
   query=event.target.value;
@@ -403,5 +432,4 @@ if(client){
   client.auth.onAuthStateChange((event,next)=>{setTimeout(()=>updateSession(event,next),0)});
   window.addEventListener('focus',reload);
 }
-
 

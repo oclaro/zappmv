@@ -28,4 +28,3 @@ begin
     where id=p_id;
   if not found then raise exception 'Product not found'; end if;
 end $$;
-

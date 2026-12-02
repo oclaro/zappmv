@@ -38,4 +38,3 @@ New signups get the customer role. Pickers claim new orders and pack them. Drive
 New Arrivals shows in-stock products added in the past 30 days. In Admin, enter the checkout price in Price and a higher, genuine regular price in Regular price to feature an in-stock product in Offers. Clear the regular price to end the offer.
 
 Edit [support.js](support.js) to publish the store phone, email, verified social links, and approved return and refund terms. The Privacy panel describes the current app data flow and should be reviewed against the store’s full privacy policy before launch.
-
