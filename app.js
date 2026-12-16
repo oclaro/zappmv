@@ -15,7 +15,7 @@ const categoryDetails = {
   'Pantry': ['Pantry staples','🍚','pantry'],
   'Drinks': ['Drinks','🥥','drinks']
 };
-const hero = "<section class=\"hero\"><div class=\"hero-copy\"><span class=\"eyebrow\">Grocery delivery in Malé</span><h1>Groceries at your door.</h1><p>Fresh produce and everyday essentials, delivered across Malé.</p><button type=\"button\" data-act=\"shop\">Shop groceries</button></div><div class=\"hero-image\"><img src=\"https://images.unsplash.com/photo-1573246123716-6b1782bfc499?auto=format&amp;fit=crop&amp;w=1000&amp;q=80\" width=\"1000\" height=\"660\" alt=\"\" fetchpriority=\"high\"></div></section><div class=\"service\"><span><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 5-8 10-8 10s-8-5-8-10a8 8 0 1 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/></svg>Delivery across Malé</span><span><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\"/></svg>Cash on delivery</span><span><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"17\" r=\"3\"/><circle cx=\"19\" cy=\"17\" r=\"3\"/><path d=\"m5 17 4-8h4l4 8m-5-10h4m-4 10 2-4\"/></svg><b id=\"delivery-cost\">Delivery fee at checkout</b></span></div>";
+const hero = "<section class=\"hero\"><div class=\"hero-copy\"><span class=\"eyebrow\">Grocery delivery in Malé</span><h1>Fresh groceries, delivered.</h1><p>From fruit and veg to pantry staples, shop your everyday essentials in Malé.</p><button type=\"button\" data-act=\"shop\">Shop groceries</button></div><div class=\"hero-image\"><img src=\"https://images.unsplash.com/photo-1573246123716-6b1782bfc499?auto=format&amp;fit=crop&amp;w=1000&amp;q=80\" width=\"1000\" height=\"660\" alt=\"\" fetchpriority=\"high\"></div></section><div class=\"service\"><span><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 5-8 10-8 10s-8-5-8-10a8 8 0 1 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/></svg>Delivery across Malé</span><span><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\"/></svg>Cash on delivery</span><span><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"17\" r=\"3\"/><circle cx=\"19\" cy=\"17\" r=\"3\"/><path d=\"m5 17 4-8h4l4 8m-5-10h4m-4 10 2-4\"/></svg><b id=\"delivery-cost\">Delivery fee at checkout</b></span></div>";
 const categoryName = value => categoryDetails[value]?.[0] ?? value;
 const catalogCategories = () => [allCategories,...new Set([...Object.keys(categoryDetails),...products.map(p=>p.category)])];
 let shown=pageSize,sort='default',catalogReady=false,collection='';
@@ -166,7 +166,7 @@ function renderBasketButtons(){
 }
 function renderShop(){
   const container=$('view');
-  container.innerHTML='<div id="discovery">'+hero+'<section aria-labelledby="category-title"><div class="section-title"><h2 id="category-title">Popular categories</h2></div><div class="categories">'+categoryCards()+'</div></section>'+collectionSection('arrivals')+collectionSection('offers')+'</div>'+
+  container.innerHTML='<div id="discovery"><nav class="shop-shortcuts" aria-label="Browse the store"><button type="button" data-act="shop">Shop all</button><button type="button" data-act="jump" data-value="category-title">Categories</button><button type="button" data-act="jump" data-value="arrivals-title">New arrivals</button><button type="button" data-act="jump" data-value="offers-title">Offers</button></nav>'+hero+'<section aria-labelledby="category-title"><div class="section-title"><h2 id="category-title">Popular categories</h2></div><div class="categories">'+categoryCards()+'</div></section>'+collectionSection('arrivals')+collectionSection('offers')+'</div>'+
     '<section id="groceries" aria-labelledby="catalog-title"><div id="collection-back" hidden>'+btn('Back to all groceries','clear-filters','','text-button')+'</div><div class="row cataloghead"><div><h2 id="catalog-title" tabindex="-1">Shop groceries</h2><p id="result-count" class="muted" aria-live="polite"></p></div><div class="catalog-tools"><label for="sort">Sort by</label><select id="sort"><option value="default">Recommended</option><option value="price-up">Price low to high</option><option value="price-down">Price high to low</option><option value="name">Name A–Z</option></select></div></div>'+
     '<nav class="filters" aria-label="Grocery categories">'+catalogCategories().map(c=>btn(categoryName(c),'category',c)).join('')+'</nav><div class="grid" id="products"></div><div id="more" class="more"></div></section>';
   if(catalogReady)$('delivery-cost').textContent=Number(fee)>0?money(fee)+' delivery':'Free delivery';
@@ -320,6 +320,15 @@ document.addEventListener('click',async event=>{
   if(act==='basket'){showCart();return}
 
   if(act==='home'){if(session&&role!=='customer')return;tab='shop';category=allCategories;collection='';query='';$('search').value='';shown=pageSize;render();window.scrollTo(0,0);return}
+  if(act==='jump'){
+    const heading=$(value);
+    if(heading){
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'center',behavior:'smooth'});
+    }
+    return;
+  }
   if(act==='shop'){goToCatalog();return}
   if(act==='tab'){tab=value;render();if(tab==='orders')reload();return}
   if(act==='collection'){collection=value;category=allCategories;shown=pageSize;renderCatalog();goToCatalog();return}
@@ -432,4 +441,6 @@ if(client){
   client.auth.onAuthStateChange((event,next)=>{setTimeout(()=>updateSession(event,next),0)});
   window.addEventListener('focus',reload);
 }
+
+
 
